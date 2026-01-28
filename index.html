@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Nuke Simulator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(to bottom, #0c0c1d, #1a1a2e);
+            color: #f0f0f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 800px;
+            width: 100%;
+            padding: 30px;
+            background-color: rgba(15, 23, 42, 0.9);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 50, 50, 0.2);
+            margin-top: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #ff5555;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 0 0 10px rgba(255, 50, 50, 0.5);
+            letter-spacing: 1px;
+        }
+        
+        .step {
+            display: none;
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        .step.active {
+            display: block;
+        }
+        
+        .question {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #ffcc00;
+            text-align: center;
+        }
+        
+        .input-container {
+            margin: 30px 0;
+        }
+        
+        input, select, button {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            background-color: rgba(30, 41, 59, 0.8);
+            color: #f0f0f0;
+            border: 1px solid #3b82f6;
+            transition: all 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.7);
+            border-color: #60a5fa;
+        }
+        
+        button {
+            background: linear-gradient(to right, #dc2626, #b91c1c);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            margin-top: 10px;
+            transition: all 0.3s;
+            letter-spacing: 1px;
+        }
+        
+        button:hover {
+            background: linear-gradient(to right, #ef4444, #dc2626);
+            box-shadow: 0 0 15px rgba(220, 38, 38, 0.7);
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        .summary {
+            background-color: rgba(30, 41, 59, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+            border-left: 5px solid #ef4444;
+        }
+        
+        .summary h3 {
+            color: #ffcc00;
+            margin-bottom: 15px;
+        }
+        
+        .summary p {
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+        
+        .video-container {
+            margin-top: 30px;
+            display: none;
+            animation: fadeIn 1s ease-out;
+        }
+        
+        video {
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.7);
+        }
+        
+        .progress-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            position: relative;
+        }
+        
+        .progress-bar::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: #374151;
+            z-index: 1;
+        }
+        
+        .progress-line {
+            position: absolute;
+            top: 15px;
+            left: 0;
+            height: 3px;
+            background-color: #ef4444;
+            z-index: 2;
+            transition: width 0.5s;
+        }
+        
+        .progress-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 3;
+            position: relative;
+        }
+        
+        .step-circle {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background-color: #374151;
+            color: #9ca3af;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-bottom: 8px;
+            border: 3px solid #374151;
+            transition: all 0.3s;
+        }
+        
+        .progress-step.active .step-circle {
+            background-color: #dc2626;
+            color: white;
+            border-color: #ef4444;
+        }
+        
+        .progress-step.completed .step-circle {
+            background-color: #16a34a;
+            border-color: #22c55e;
+        }
+        
+        .step-label {
+            font-size: 0.9rem;
+            color: #9ca3af;
+        }
+        
+        .progress-step.active .step-label {
+            color: #f0f0f0;
+        }
+        
+        .warning {
+            color: #f87171;
+            text-align: center;
+            font-size: 0.9rem;
+            margin-top: 20px;
+            padding: 10px;
+            background-color: rgba(220, 38, 38, 0.1);
+            border-radius: 5px;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes explosion {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+        
+        .explosion {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, #ffcc00, #ff5555);
+            border-radius: 50%;
+            z-index: 100;
+            animation: explosion 1.5s forwards;
+            pointer-events: none;
+        }
+        
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #9ca3af;
+            font-size: 0.9rem;
+            padding: 20px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .question {
+                font-size: 1.3rem;
+            }
+            
+            .step-label {
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>INTERACTIVE NUKE SIMULATOR</h1>
+    
+    <div class="container">
+        <div class="progress-bar">
+            <div class="progress-line" id="progressLine"></div>
+            <div class="progress-step active" id="step1Progress">
+                <div class="step-circle">1</div>
+                <div class="step-label">Target</div>
+            </div>
+            <div class="progress-step" id="step2Progress">
+                <div class="step-circle">2</div>
+                <div class="step-label">Quantity</div>
+            </div>
+            <div class="progress-step" id="step3Progress">
+                <div class="step-circle">3</div>
+                <div class="step-label">Type</div>
+            </div>
+            <div class="progress-step" id="step4Progress">
+                <div class="step-circle">4</div>
+                <div class="step-label">Result</div>
+            </div>
+        </div>
+        
+        <!-- Step 1: Country Selection -->
+        <div class="step active" id="step1">
+            <div class="question">What country do you want to nuke?</div>
+            <div class="input-container">
+                <input type="text" id="countryInput" placeholder="Enter country name..." autofocus>
+                <button id="sendCountry">Continue →</button>
+            </div>
+        </div>
+        
+        <!-- Step 2: Number of Nukes -->
+        <div class="step" id="step2">
+            <div class="question" id="countryQuestion">How much nuke?</div>
+            <div class="input-container">
+                <input type="number" id="nukeAmount" placeholder="Enter number of nukes (1-100)" min="1" max="100">
+                <button id="sendAmount">Continue →</button>
+            </div>
+        </div>
+        
+        <!-- Step 3: Type of Nuke -->
+        <div class="step" id="step3">
+            <div class="question">What type of nuke?</div>
+            <div class="input-container">
+                <select id="nukeType">
+                    <option value="small">Small (10 kiloton)</option>
+                    <option value="medium">Medium (100 kiloton)</option>
+                    <option value="big">Big (1 megaton)</option>
+                    <option value="mega">Mega (10 megaton)</option>
+                    <option value="premium">67 Premium Max (100 megaton)</option>
+                </select>
+                <button id="sendType">Launch Nukes!</button>
+            </div>
+        </div>
+        
+        <!-- Step 4: Results -->
+        <div class="step" id="step4">
+            <div class="summary">
+                <h3>NUCLEAR ATTACK SUMMARY</h3>
+                <p><strong>Target:</strong> <span id="summaryCountry">-</span></p>
+                <p><strong>Number of Nukes:</strong> <span id="summaryAmount">-</span></p>
+                <p><strong>Nuke Type:</strong> <span id="summaryType">-</span></p>
+                <p><strong>Estimated Casualties:</strong> <span id="summaryCasualties">-</span></p>
+                <p><strong>Destruction Radius:</strong> <span id="summaryRadius">-</span></p>
+                <p><strong>Total Yield:</strong> <span id="summaryYield">-</span></p>
+            </div>
+            
+            <div class="video-container" id="videoContainer">
+                <video id="nukeVideo" controls>
+                    <source src="nukeVideo" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+            
+            <button id="restartButton">Start New Simulation</button>
+        </div>
+        
+        <div class="warning">
+            ⚠️ WARNING: This is a simulation for educational purposes only. Nuclear weapons cause catastrophic destruction and loss of life.
+        </div>
+    </div>
+    
+    <footer>
+        Interactive Nuke Simulator | Educational Purpose Only | No real connections to nuclear weapons
+    </footer>
+
+    <script>
+        // DOM Elements
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+        const step3 = document.getElementById('step3');
+        const step4 = document.getElementById('step4');
+        
+        const step1Progress = document.getElementById('step1Progress');
+        const step2Progress = document.getElementById('step2Progress');
+        const step3Progress = document.getElementById('step3Progress');
+        const step4Progress = document.getElementById('step4Progress');
+        
+        const progressLine = document.getElementById('progressLine');
+        
+        const countryInput = document.getElementById('countryInput');
+        const nukeAmount = document.getElementById('nukeAmount');
+        const nukeType = document.getElementById('nukeType');
+        
+        const countryQuestion = document.getElementById('countryQuestion');
+        
+        const summaryCountry = document.getElementById('summaryCountry');
+        const summaryAmount = document.getElementById('summaryAmount');
+        const summaryType = document.getElementById('summaryType');
+        const summaryCasualties = document.getElementById('summaryCasualties');
+        const summaryRadius = document.getElementById('summaryRadius');
+        const summaryYield = document.getElementById('summaryYield');
+        
+        const videoContainer = document.getElementById('videoContainer');
+        const nukeVideo = document.getElementById('nukeVideo');
+        
+        // Event Listeners
+        document.getElementById('sendCountry').addEventListener('click', goToStep2);
+        document.getElementById('sendAmount').addEventListener('click', goToStep3);
+        document.getElementById('sendType').addEventListener('click', goToStep4);
+        document.getElementById('restartButton').addEventListener('click', restartSimulation);
+        
+        // Allow Enter key to submit forms
+        countryInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') goToStep2();
+        });
+        
+        nukeAmount.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') goToStep3();
+        });
+        
+        // Step Functions
+        function goToStep2() {
+            const country = countryInput.value.trim();
+            if (!country) {
+                alert('Please enter a country name');
+                return;
+            }
+            
+            // Update progress bar
+            step1Progress.classList.remove('active');
+            step1Progress.classList.add('completed');
+            step2Progress.classList.add('active');
+            progressLine.style.width = '33%';
+            
+            // Update question text
+            countryQuestion.textContent = `How many nukes do you want to launch at ${country}?`;
+            
+            // Switch to step 2
+            step1.classList.remove('active');
+            step2.classList.add('active');
+            
+            // Focus on amount input
+            nukeAmount.focus();
+        }
+        
+        function goToStep3() {
+            const amount = parseInt(nukeAmount.value);
+            if (!amount || amount < 1 || amount > 100) {
+                alert('Please enter a valid number between 1 and 100');
+                return;
+            }
+            
+            // Update progress bar
+            step2Progress.classList.remove('active');
+            step2Progress.classList.add('completed');
+            step3Progress.classList.add('active');
+            progressLine.style.width = '66%';
+            
+            // Switch to step 3
+            step2.classList.remove('active');
+            step3.classList.add('active');
+            
+            // Focus on type select
+            nukeType.focus();
+        }
+        
+        function goToStep4() {
+            const country = countryInput.value.trim();
+            const amount = parseInt(nukeAmount.value);
+            const type = nukeType.value;
+            const typeText = nukeType.options[nukeType.selectedIndex].text;
+            
+            // Calculate simulation data
+            const simulationData = calculateSimulationData(country, amount, type);
+            
+            // Update progress bar
+            step3Progress.classList.remove('active');
+            step3Progress.classList.add('completed');
+            step4Progress.classList.add('active');
+            progressLine.style.width = '100%';
+            
+            // Update summary
+            summaryCountry.textContent = country;
+            summaryAmount.textContent = amount;
+            summaryType.textContent = typeText;
+            summaryCasualties.textContent = simulationData.casualties;
+            summaryRadius.textContent = simulationData.radius;
+            summaryYield.textContent = simulationData.yield;
+            
+            // Switch to step 4
+            step3.classList.remove('active');
+            step4.classList.add('active');
+            
+            // Show video after a delay
+            setTimeout(() => {
+                videoContainer.style.display = 'block';
+                nukeVideo.play();
+                
+                // Create explosion effect
+                createExplosionEffect();
+            }, 500);
+        }
+        
+        function calculateSimulationData(country, amount, type) {
+            // Base values for each type
+            const typeData = {
+                small: { yieldPerNuke: 10, radiusPerNuke: 1.2, casualtiesPerNuke: 50000 },
+                medium: { yieldPerNuke: 100, radiusPerNuke: 2.5, casualtiesPerNuke: 200000 },
+                big: { yieldPerNuke: 1000, radiusPerNuke: 5, casualtiesPerNuke: 1000000 },
+                mega: { yieldPerNuke: 10000, radiusPerNuke: 10, casualtiesPerNuke: 5000000 },
+                premium: { yieldPerNuke: 100000, radiusPerNuke: 25, casualtiesPerNuke: 20000000 }
+            };
+            
+            const data = typeData[type];
+            
+            // Calculate totals
+            const totalYield = (data.yieldPerNuke * amount).toLocaleString();
+            const totalRadius = (data.radiusPerNuke * Math.sqrt(amount)).toFixed(1);
+            const totalCasualties = (data.casualtiesPerNuke * amount).toLocaleString();
+            
+            return {
+                yield: `${totalYield} kilotons`,
+                radius: `${totalRadius} km`,
+                casualties: `${totalCasualties} people`
+            };
+        }
+        
+        function createExplosionEffect() {
+            const explosion = document.createElement('div');
+            explosion.className = 'explosion';
+            document.body.appendChild(explosion);
+            
+            // Remove explosion element after animation
+            setTimeout(() => {
+                explosion.remove();
+            }, 1500);
+        }
+        
+        function restartSimulation() {
+            // Reset form
+            countryInput.value = '';
+            nukeAmount.value = '';
+            nukeType.selectedIndex = 0;
+            
+            // Reset progress bar
+            step1Progress.classList.add('active');
+            step1Progress.classList.remove('completed');
+            step2Progress.classList.remove('active', 'completed');
+            step3Progress.classList.remove('active', 'completed');
+            step4Progress.classList.remove('active', 'completed');
+            progressLine.style.width = '0%';
+            
+            // Hide video
+            videoContainer.style.display = 'none';
+            nukeVideo.pause();
+            nukeVideo.currentTime = 0;
+            
+            // Go back to step 1
+            step4.classList.remove('active');
+            step1.classList.add('active');
+            
+            // Focus on country input
+            countryInput.focus();
+        }
+        
+        // Initialize with focus on country input
+        countryInput.focus();
+    </script>
+</body>
+  </html>
